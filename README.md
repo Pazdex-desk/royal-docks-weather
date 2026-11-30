@@ -1,4 +1,4 @@
-# Live conditions at the dock – widget for Royal Docks Watersports
+# Royal Albert Dock Weather Station – live conditions widget for Royal Docks Watersports
 
 A small live panel for the Royal Docks Watersports website: wind speed, gusts and direction, air temperature and
 water temperature from the weather station near the dock. New readings arrive about every 30 minutes and the panel
@@ -11,7 +11,7 @@ refreshes itself.
 Paste this where the panel should appear:
 
 ```html
-<iframe src="https://pazdex-desk.github.io/royal-docks-weather/" title="Live conditions at the dock" style="display:block;width:100%;max-width:640px;height:210px;border:0;" loading="lazy"></iframe>
+<iframe src="https://pazdex-desk.github.io/royal-docks-weather/" title="Royal Albert Dock Weather Station" style="display:block;width:100%;max-width:640px;height:210px;border:0;" loading="lazy"></iframe>
 ```
 
 - WordPress: add a **Custom HTML** block and paste the code. Other site builders: use their "Embed" / "HTML code" block.

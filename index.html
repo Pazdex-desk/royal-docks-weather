@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Live conditions at the dock</title>
+<title>Royal Albert Dock Weather Station</title>
 <style>
   /* Jost (SIL Open Font License, see fonts/OFL.txt) - the typeface of royaldockswatersports.org, self-hosted: no third-party requests. */
   @font-face { font-family: "Jost"; src: url("fonts/jost.woff2") format("woff2"); font-weight: 400 600; font-style: normal; font-display: swap; }
@@ -45,13 +45,14 @@
     .tiles { gap: 6px; } .tile { padding: 9px 8px 8px; border-radius: 10px; }
     .label { font-size: 11px; letter-spacing: .05em; } .sub { font-size: 12px; } h2 { font-size: 18px; }
   }
+  @media (max-width: 340px) { h2 { font-size: 15.5px; } .pill { font-size: 12px; gap: 5px; } .head { gap: 6px; } }
   @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
 </style>
 </head>
 <body>
 <div class="w" id="w">
   <div class="head">
-    <h2>Live conditions at the dock</h2>
+    <h2>Royal Albert Dock Weather Station</h2>
     <span class="pill"><span class="dot" aria-hidden="true"></span><span id="state">Loading…</span></span>
   </div>
   <div class="tiles" aria-hidden="true">
