@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Live conditions at the dock</title>
+<style>
+  /* Jost (SIL Open Font License, see fonts/OFL.txt) - the typeface of royaldockswatersports.org, self-hosted: no third-party requests. */
+  @font-face { font-family: "Jost"; src: url("fonts/jost.woff2") format("woff2"); font-weight: 400 600; font-style: normal; font-display: swap; }
+  :root {
+    --ink: #2a3a56;    /* headings and text, as on the site */
+    --navy: #121a63;   /* the site's deep navy (menu, buttons) */
+    --muted: #5d6987;
+    --line: #d8dfef;
+    --tile: #ffffff;
+    --live: #1f9d55;
+    --off: #9aa3b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; }
+  body {
+    font-family: "Jost", "Futura", "Century Gothic", "Avenir Next", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--ink); -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums tabular-nums;
+  }
+  .w { max-width: 640px; padding: 2px 2px 4px; }
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 2px 10px; }
+  h2 { margin: 0; font-size: 21px; font-weight: 500; line-height: 1.2; color: var(--ink); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px rgba(31, 157, 85, .16); }
+  .is-off .dot { background: var(--off); box-shadow: none; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tile { background: var(--tile); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px 10px; min-width: 0;
+          box-shadow: 0 1px 2px rgba(18, 26, 99, .05); }
+  .label { font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .value { display: flex; align-items: baseline; gap: 3px; margin-top: 2px; font-size: clamp(25px, 8vw, 34px); font-weight: 500;
+           line-height: 1.15; color: var(--navy); white-space: nowrap; }
+  .unit { font-size: .5em; font-weight: 500; color: var(--muted); }
+  .sub { margin-top: 2px; font-size: 13px; line-height: 1.3; color: var(--muted); }
+  .arrow { width: .62em; height: .62em; flex: none; align-self: center; margin-right: 3px; color: var(--navy); transition: transform .4s ease; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 9px 2px 0; font-size: 12.5px; color: var(--muted); }
+  .is-off .value, .is-off .arrow { color: var(--off); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 400px) {
+    .tiles { gap: 6px; } .tile { padding: 9px 8px 8px; border-radius: 10px; }
+    .label { font-size: 11px; letter-spacing: .05em; } .sub { font-size: 12px; } h2 { font-size: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
+</style>
+</head>
+<body>
+<div class="w" id="w">
+  <div class="head">
+    <h2>Live conditions at the dock</h2>
+    <span class="pill"><span class="dot" aria-hidden="true"></span><span id="state">Loading…</span></span>
+  </div>
+  <div class="tiles" aria-hidden="true">
+    <div class="tile">
+      <div class="label">Wind</div>
+      <div class="value"><svg class="arrow" id="arrow" viewBox="0 0 24 24" style="visibility:hidden"><path d="M12 2 19 20 12 16 5 20Z" fill="currentColor"/></svg><span id="wind">–</span></div>
+      <div class="sub" id="windsub">&nbsp;</div>
+    </div>
+    <div class="tile">
+      <div class="label">Air</div>
+      <div class="value" id="air">–</div>
+      <div class="sub">temperature</div>
+    </div>
+    <div class="tile">
+      <div class="label">Water</div>
+      <div class="value" id="water">–</div>
+      <div class="sub">temperature</div>
+    </div>
+  </div>
+  <p class="sr" id="summary" aria-live="polite"></p>
+  <div class="foot"><span id="updated">&nbsp;</span><span>For information only</span></div>
+</div>
+<script>
+(function () {
+  var STALE_MIN = 90, REFRESH_MS = 5 * 60 * 1000;
+  var POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+  var WORDS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+  var $ = function (id) { return document.getElementById(id); };
+  function num(n, dp) { var s = dp ? Number(n).toFixed(dp) : String(Math.round(n)); return s.replace("-", "−"); }
+  function unit(v, u) { return '<span>' + v + '</span><span class="unit">' + u + '</span>'; }
+  function fmtTime(d) {
+    try {
+      var tz = { timeZone: "Europe/London" };
+      var t = d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hour12: false });
+      var same = d.toLocaleDateString("en-GB", tz) === new Date().toLocaleDateString("en-GB", tz);
+      return same ? t : d.toLocaleDateString("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" }) + " " + t;
+    } catch (e) { return d.toISOString().slice(11, 16) + " UTC"; }
+  }
+  function show(d) {
+    var when = new Date(d.updated_utc), ageMin = (Date.now() - when.getTime()) / 60000;
+    var off = !(ageMin < STALE_MIN);
+    $("w").classList.toggle("is-off", off);
+    $("state").textContent = off ? "Paused" : "Live";
+    var w = d.wind_mph, g = d.gust_mph, i = POINTS.indexOf(d.wind_from), say = [];
+    if (w == null) { $("wind").textContent = "–"; $("windsub").innerHTML = "&nbsp;"; }
+    else if (w === 0) {
+      $("wind").textContent = "Calm";
+      $("windsub").textContent = g ? "gusts " + g + " mph" : " ";
+      say.push("Wind calm" + (g ? ", gusts " + g + " miles per hour" : ""));
+    } else {
+      $("wind").innerHTML = unit(w, "mph");
+      $("windsub").textContent = (i >= 0 ? "from " + POINTS[i] : "") + (g != null ? (i >= 0 ? " · " : "") + "gusts " + g : "");
+      say.push("Wind " + w + " miles per hour" + (i >= 0 ? " from the " + WORDS[i] : "") + (g != null ? ", gusts " + g : ""));
+    }
+    $("arrow").style.visibility = (i < 0 || !w) ? "hidden" : "visible";
+    if (i >= 0) $("arrow").style.transform = "rotate(" + (i * 45 + 180) + "deg)";   // points where the wind is blowing to
+    $("air").innerHTML = d.air_c == null ? "–" : unit(num(d.air_c), "°C");
+    $("water").innerHTML = d.water_c == null ? "–" : unit(num(d.water_c, 1), "°C");
+    if (d.air_c != null) say.push("air " + d.air_c + " degrees Celsius");
+    if (d.water_c != null) say.push("water " + Number(d.water_c).toFixed(1) + " degrees Celsius");
+    $("updated").textContent = off ? "Readings paused · last " + fmtTime(when) : "Updated " + fmtTime(when) + " · new readings every 30 min";
+    $("summary").textContent = (off ? "Readings paused. Last reading: " : "") + say.join(", ") + ". Updated " + fmtTime(when) + ".";
+  }
+  function fail() {
+    $("w").classList.add("is-off");
+    $("arrow").style.visibility = "hidden";
+    $("state").textContent = "Offline";
+    $("updated").textContent = "Live readings unavailable right now";
+    $("summary").textContent = "Live readings unavailable right now.";
+  }
+  function load() {
+    if (window.__WIDGET_DATA__) { show(window.__WIDGET_DATA__); return; }
+    fetch("latest.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(show).catch(fail);
+  }
+  load();
+  setInterval(load, REFRESH_MS);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+})();
+</script>
+</body>
+</html>
