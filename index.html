@@ -98,14 +98,11 @@
     $("state").textContent = off ? "Paused" : "Live";
     var w = d.wind_mph, g = d.gust_mph, i = POINTS.indexOf(d.wind_from), say = [];
     if (w == null) { $("wind").textContent = "–"; $("windsub").innerHTML = "&nbsp;"; }
-    else if (w === 0) {
-      $("wind").textContent = "Calm";
-      $("windsub").textContent = g ? "gusts " + g + " mph" : " ";
-      say.push("Wind calm" + (g ? ", gusts " + g + " miles per hour" : ""));
-    } else {
+    else {                                   // always a number, even 0 or 1 mph (Alex 4 Dec: clearer than "Calm")
+      var dirOk = i >= 0 && w > 0;           // no direction at 0 mph
       $("wind").innerHTML = unit(w, "mph");
-      $("windsub").textContent = (i >= 0 ? "from " + POINTS[i] : "") + (g != null ? (i >= 0 ? " · " : "") + "gusts " + g : "");
-      say.push("Wind " + w + " miles per hour" + (i >= 0 ? " from the " + WORDS[i] : "") + (g != null ? ", gusts " + g : ""));
+      $("windsub").innerHTML = ((dirOk ? "from " + POINTS[i] : "") + (g != null ? (dirOk ? " · " : "") + "gusts " + g : "")) || "&nbsp;";
+      say.push("Wind " + w + (w === 1 ? " mile" : " miles") + " per hour" + (dirOk ? " from the " + WORDS[i] : "") + (g != null ? ", gusts " + g : ""));
     }
     $("arrow").style.visibility = (i < 0 || !w) ? "hidden" : "visible";
     if (i >= 0) $("arrow").style.transform = "rotate(" + (i * 45 + 180) + "deg)";   // points where the wind is blowing to
