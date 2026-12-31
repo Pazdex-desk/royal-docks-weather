@@ -1,8 +1,8 @@
 {
- "updated_utc": "2026-12-31T20:25:00Z",
+ "updated_utc": "2026-12-31T20:55:00Z",
  "air_c": 6,
  "water_c": 8.5,
- "wind_mph": 17,
- "gust_mph": 26,
+ "wind_mph": 14,
+ "gust_mph": 20,
  "wind_from": "SW"
 }
