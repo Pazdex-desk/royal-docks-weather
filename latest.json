@@ -1,8 +1,8 @@
 {
- "updated_utc": "2027-01-02T07:24:00Z",
+ "updated_utc": "2027-01-02T07:54:00Z",
  "air_c": 3,
  "water_c": 7.8,
  "wind_mph": 6,
- "gust_mph": 15,
- "wind_from": "SW"
+ "gust_mph": 10,
+ "wind_from": "S"
 }
